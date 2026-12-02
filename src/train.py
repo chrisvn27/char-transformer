@@ -1,16 +1,16 @@
 import torch
 from data import get_batch, vocabulary, encoder, decoder
-from model import BigramLanguageModel
+from model import BigramLanguageModel, Transformer
 
 
 device = "cuda" if torch.cuda.is_available() else "cpu"
 
 torch.manual_seed(42)
 
-def train_model(model, optim, batch_size=64):
+def train_model(model, optim, window_size, batch_size=64):
     model.train()
     optim.zero_grad()
-    data_batch = get_batch(batch_size, train=True)
+    data_batch = get_batch(batch_size, window_size ,train=True)
     x_batch , y_batch = data_batch
     _, loss = model(x_batch,y_batch)
     loss.backward()
@@ -20,15 +20,15 @@ def train_model(model, optim, batch_size=64):
 
 
 @torch.no_grad()
-def estimate_loss(model,batch_size=64, n_batches=100):
+def estimate_loss(model, window_size, batch_size=64, n_batches=100):
     model.eval()
     batches_train = []
     batches_val = []
     for _ in range(n_batches):
-        x_batch_train, y_batch_train = get_batch(batch_size,train=True)
+        x_batch_train, y_batch_train = get_batch(batch_size, window_size,train=True)
         _, loss_train = model(x_batch_train, y_batch_train)
         batches_train.append(loss_train.item())
-        x_batch_val, y_batch_val = get_batch(batch_size, train=False)
+        x_batch_val, y_batch_val = get_batch(batch_size, window_size,train=False)
         _, loss_val = model(x_batch_val, y_batch_val)
         batches_val.append(loss_val.item())
 
@@ -42,36 +42,66 @@ def estimate_loss(model,batch_size=64, n_batches=100):
 
 if __name__ == "__main__":
 
-    model = BigramLanguageModel(len(vocabulary))
-    optim = torch.optim.AdamW(model.parameters(), lr=0.01)
-
     steps = 2000
+    lr = 0.01
+    window_size = 128
+    n_embd = 32
+    head_size = 16
+
+    model_bigram = BigramLanguageModel(len(vocabulary))
+    optim = torch.optim.AdamW(model_bigram.parameters(), lr=lr)
+
     loss_train = []
     loss_val = []
 
-    init_train , init_val = estimate_loss(model)
-    print(f"Initial: train loss = {init_train:.4f}, val loss = {init_val:.4f}")
+    init_train , init_val = estimate_loss(model_bigram, window_size)
+    print(f"Initial (Bigram): train loss = {init_train:.4f}, val loss = {init_val:.4f}")
 
     for s in range(steps):
-        _ = train_model(model, optim, batch_size=64)
+        _ = train_model(model_bigram, optim, window_size, batch_size=64)
 
         if s % 100 == 0:
-            train_avg_loss, val_avg_loss = estimate_loss(model)
+            train_avg_loss, val_avg_loss = estimate_loss(model_bigram, window_size)
             loss_train.append(train_avg_loss)
             loss_val.append(val_avg_loss)
 
-            print(f"Step {s}: train loss = {train_avg_loss:.4f}, val loss = {val_avg_loss:.4f}")
+            print(f"(Bigram) Step {s}: train loss = {train_avg_loss:.4f}, val loss = {val_avg_loss:.4f}")
 
-    torch.save(model.state_dict(), 'bigram_128windowsize.pth')
+    torch.save(model_bigram.state_dict(), 'bigram_128windowsize.pth')
 
     state_dict = torch.load('bigram_128windowsize.pth', weights_only=True)
-    model.load_state_dict(state_dict)
+    model_bigram.load_state_dict(state_dict)
 
-    context = "There was a day"
+    context = "To be, or not to be, that is the question:"
     ctx_enc = encoder(context)
     ctx_enc = torch.tensor(ctx_enc, dtype=torch.int64).unsqueeze(0)
-    pred = model.generate(ctx_enc,120)
+    pred = model_bigram.generate(ctx_enc,120)
     print(decoder(pred[0].tolist()))
+
+    model_transformer = Transformer(len(vocabulary), n_embd, window_size, head_size)
+    optim_transformer = torch.optim.AdamW(model_transformer.parameters(), lr= lr)
+
+    loss_train = []
+    loss_val = []
+
+    init_train, init_val = estimate_loss(model_transformer, window_size)
+    print(f"Initial (Transfomer): train loss = {init_train:.4f}, val loss = {init_val:.4f}")
+
+    for s in range(steps):
+        _ = train_model(model_transformer, optim_transformer, window_size, batch_size=64)
+
+        if s % 100 == 0 :
+            train_avg_loss, val_avg_loss = estimate_loss(model_transformer, window_size)
+            loss_train.append(train_avg_loss)
+            loss_val.append(val_avg_loss)
+            
+            print(f"(Transfomer) Step {s}: train loss = {train_avg_loss:.4f}, val loss = {val_avg_loss:.4f}")
+
+    pred = model_transformer.generate(ctx_enc,120)
+    print(decoder(pred[0].tolist()))
+
+
+
 
 
 

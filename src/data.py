@@ -22,7 +22,7 @@ def decoder(list_integer):
 
     return decoded_string
 
-def get_batch_idxs(batch_size = 64, train = True):
+def get_batch_idxs(batch_size = 64, window_size = 8, train = True):
     if train:
         N = len(train_data)
     else:
@@ -32,9 +32,9 @@ def get_batch_idxs(batch_size = 64, train = True):
 
     return rand_idxs
 
-def get_batch(batch_size = 64, train= True):
+def get_batch(batch_size = 64, window_size = 8,train= True):
 
-    rand_idxs = get_batch_idxs(batch_size= batch_size, train= train)
+    rand_idxs = get_batch_idxs(batch_size= batch_size, window_size= window_size, train= train)
 
     x_batch = torch.zeros((batch_size, window_size), dtype=torch.int64)
     y_batch = torch.zeros((batch_size, window_size), dtype=torch.int64)
@@ -61,11 +61,11 @@ train_data = tensor_text[:train_indices]
 val_data = tensor_text[train_indices:]
 
 batch_size = 64
-window_size = 4
-
 
 
 if __name__ == "__main__":
+
+    window_size = 8
 
     print(f"Length of text: {len(text):,} characters")
     print(f"Unique characters in text: {len(vocabulary)}")
@@ -101,7 +101,7 @@ if __name__ == "__main__":
     assert idxs_train.max() < len(train_data) - window_size, f"Max idxs should be less than N_train -window_size -1 which is {len(train_data) - window_size -1}"
     
     print(f"Validation testing testing with batch size of 64")
-    idxs_val = get_batch_idxs(batch_size, train=False)
+    idxs_val = get_batch_idxs(batch_size, window_size= window_size, train=False)
     assert len(idxs_val) == batch_size, f"length should be {batch_size}"
     assert idxs_val.max() < len(val_data) - window_size, f"Max idxs should be less than N_val -window_size -1  which is {len(val_data) - window_size -1}"
 
@@ -109,7 +109,7 @@ if __name__ == "__main__":
     print(f"Validation for get batch of size {batch_size_test}, and window size = {window_size}")
     print(f"Validation for train data")
     train = True
-    train_batch_x, train_batch_y = get_batch(batch_size=batch_size_test, train= train)
+    train_batch_x, train_batch_y = get_batch(batch_size=batch_size_test, window_size=window_size, train= train)
     assert train_batch_x.size() == (batch_size_test, window_size), (
          f"train_batch_x size should be {batch_size_test, window_size}, and is {train_batch_x.size()[0], train_batch_x.size()[1]}")
     assert train_batch_y.size() == (batch_size_test, window_size), (
@@ -130,7 +130,7 @@ if __name__ == "__main__":
     print(f"Validation for get batch of size {batch_size_test}, and window size = {window_size}")
     print(f"Validation for val data")
     train = False
-    val_batch_x, val_batch_y = get_batch(batch_size=batch_size_test, train= train)
+    val_batch_x, val_batch_y = get_batch(batch_size=batch_size_test, window_size= window_size, train= train)
     assert val_batch_x.size() == (batch_size_test, window_size), (
          f"val_batch_x size should be {batch_size_test, window_size}, and is {val_batch_x.size()[0], val_batch_x.size()[1]}")
     assert val_batch_y.size() == (batch_size_test, window_size), (
