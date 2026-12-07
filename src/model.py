@@ -36,13 +36,13 @@ class BigramLanguageModel(nn.Module):
 
 class Transformer(nn.Module):
 
-    def __init__(self, V, n_embd, window_size, head_size):
+    def __init__(self, V, n_embd, window_size, n_heads):
         super().__init__()
         self.window_size = window_size
         self.embedding = nn.Embedding(V, n_embd)
         self.position_embedding = nn.Embedding(window_size, n_embd)
-        self.head = Head(n_embd, window_size, head_size)
-        self.lm_head = nn.Linear(head_size, V)
+        self.head = Multihead(n_embd, window_size, n_heads)
+        self.lm_head = nn.Linear(n_embd, V)
 
     def forward(self, x, y=None):
         B, T = x.shape
@@ -98,6 +98,25 @@ class Head(nn.Module):
         return out
 
 
+class Multihead(nn.Module):
+
+    def __init__(self, n_embd, window_size, n_heads):
+        super().__init__()
+        assert n_embd % n_heads == 0, f"n_embd ({n_embd} must be divisible by n_heads ({n_heads}))"
+        self.head_size = n_embd // n_heads #n_embd has to be for sure a multiple of n_heads Idk how to do so the code doesn't run if this is not true
+        self.heads = nn.ModuleList([Head(n_embd, window_size, self.head_size) for _ in range(n_heads)])
+        self.projection = nn.Linear(n_embd, n_embd)
+
+    def forward(self, x):
+        ycat = []
+        for head in self.heads:
+            ycat.append(head(x))    
+        ycat = torch.cat(ycat, dim= 2)
+
+        return ycat
+
+
+
 if __name__ == "__main__":
     from data import vocabulary, get_batch
     model = BigramLanguageModel(len(vocabulary))
@@ -110,11 +129,11 @@ if __name__ == "__main__":
     out = model.generate(ctx,100)
     print(decoder(out[0].tolist()))
 
-    m = Transformer(65, 32, 8, 16)
+    model = Transformer(65, 32, 128, 4)
     x = torch.randint(0, 65, (4, 8))
     y = torch.randint(0, 65, (4, 8))
-    logits, loss = m(x, y)
-    print(logits.shape, loss.item())
-    print(sum(p.numel() for p in m.parameters()))   # compare with the table: 4977
-    out = m.generate(torch.zeros(1, 1, dtype=torch.long), 20)
-    print(out.shape)
+    logits, loss = model(x, y)
+    print(logits.shape, loss.item())                # (4, 8, 65), loss near 4.2
+    print(sum(p.numel() for p in model.parameters()))   # expect 12449
+    out = model.generate(torch.zeros(1, 1, dtype=torch.long), 200)
+    print(out.shape)                                # (1, 201): longer than the window

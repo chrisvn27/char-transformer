@@ -42,11 +42,11 @@ def estimate_loss(model, window_size, batch_size=64, n_batches=100):
 
 if __name__ == "__main__":
 
-    steps = 2000
+    steps = 5000
     lr = 0.01
     window_size = 128
     n_embd = 32
-    head_size = 16
+    head_n = 4
 
     model_bigram = BigramLanguageModel(len(vocabulary))
     optim = torch.optim.AdamW(model_bigram.parameters(), lr=lr)
@@ -78,7 +78,7 @@ if __name__ == "__main__":
     pred = model_bigram.generate(ctx_enc,120)
     print(decoder(pred[0].tolist()))
 
-    model_transformer = Transformer(len(vocabulary), n_embd, window_size, head_size)
+    model_transformer = Transformer(len(vocabulary), n_embd, window_size, head_n)
     optim_transformer = torch.optim.AdamW(model_transformer.parameters(), lr= lr)
 
     loss_train = []
@@ -97,11 +97,11 @@ if __name__ == "__main__":
             
             print(f"(Transfomer) Step {s}: train loss = {train_avg_loss:.4f}, val loss = {val_avg_loss:.4f}")
 
+    torch.save(model_transformer.state_dict(), 'transformer_128windowsize.pth')
+
+    state_dict = torch.load('transformer_128windowsize.pth', weights_only= True)
+    model_transformer.load_state_dict(state_dict)
+
     pred = model_transformer.generate(ctx_enc,120)
     print(decoder(pred[0].tolist()))
-
-
-
-
-
 
