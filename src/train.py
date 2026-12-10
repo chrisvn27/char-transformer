@@ -97,9 +97,9 @@ if __name__ == "__main__":
             
             print(f"(Transfomer) Step {s}: train loss = {train_avg_loss:.4f}, val loss = {val_avg_loss:.4f}")
 
-    torch.save(model_transformer.state_dict(), 'transformer_128windowsize.pth')
+    torch.save(model_transformer.state_dict(), 'transformer_block.pth')
 
-    state_dict = torch.load('transformer_128windowsize.pth', weights_only= True)
+    state_dict = torch.load('transformer_block.pth', weights_only= True)
     model_transformer.load_state_dict(state_dict)
 
     pred = model_transformer.generate(ctx_enc,120)

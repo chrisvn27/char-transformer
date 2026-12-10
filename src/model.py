@@ -41,7 +41,8 @@ class Transformer(nn.Module):
         self.window_size = window_size
         self.embedding = nn.Embedding(V, n_embd)
         self.position_embedding = nn.Embedding(window_size, n_embd)
-        self.head = Multihead(n_embd, window_size, n_heads)
+        self.block = Block(n_embd, window_size, n_heads)
+        self.ln_f = nn.LayerNorm(n_embd)
         self.lm_head = nn.Linear(n_embd, V)
 
     def forward(self, x, y=None):
@@ -49,7 +50,8 @@ class Transformer(nn.Module):
         tok = self.embedding(x)
         pos = self.position_embedding(torch.arange(T))
         x = tok + pos
-        x = self.head(x)
+        x = self.block(x)
+        x = self.ln_f(x)
         logits = self.lm_head(x)
         if y is None:
             loss = None
@@ -102,8 +104,8 @@ class Multihead(nn.Module):
 
     def __init__(self, n_embd, window_size, n_heads):
         super().__init__()
-        assert n_embd % n_heads == 0, f"n_embd ({n_embd} must be divisible by n_heads ({n_heads}))"
-        self.head_size = n_embd // n_heads #n_embd has to be for sure a multiple of n_heads Idk how to do so the code doesn't run if this is not true
+        assert n_embd % n_heads == 0, f"n_embd ({n_embd}) must be divisible by n_heads ({n_heads})"
+        self.head_size = n_embd // n_heads 
         self.heads = nn.ModuleList([Head(n_embd, window_size, self.head_size) for _ in range(n_heads)])
         self.projection = nn.Linear(n_embd, n_embd)
 
@@ -112,10 +114,34 @@ class Multihead(nn.Module):
         for head in self.heads:
             ycat.append(head(x))    
         ycat = torch.cat(ycat, dim= 2)
+        projection = self.projection(ycat)
+        return projection
+    
+class FeedForward(nn.Module):
+    def __init__(self, n_embd):
+        super().__init__()
+        self.network = nn.Sequential(
+            nn.Linear(n_embd, 4 * n_embd),
+            nn.ReLU(),
+            nn.Linear(4 * n_embd, n_embd)
+        )
 
-        return ycat
+    def forward(self, x):
 
+        return self.network(x)
 
+class Block(nn.Module):
+    def __init__(self,n_embd, window_size, n_heads):
+        super().__init__()
+        self.ln1 = nn.LayerNorm(n_embd)
+        self.attn = Multihead(n_embd, window_size, n_heads)
+        self.ln2 = nn.LayerNorm(n_embd)
+        self.ffn = FeedForward(n_embd)
+
+    def forward(self,x):
+        x = x + self.attn(self.ln1(x))
+        x = x + self.ffn(self.ln2(x))
+        return x
 
 if __name__ == "__main__":
     from data import vocabulary, get_batch
@@ -133,7 +159,12 @@ if __name__ == "__main__":
     x = torch.randint(0, 65, (4, 8))
     y = torch.randint(0, 65, (4, 8))
     logits, loss = model(x, y)
+    logits, loss = model(x, y)
+    loss.backward()
+    for name, p in model.named_parameters():
+        if p.grad is None:
+            print("no grad:", name)
     print(logits.shape, loss.item())                # (4, 8, 65), loss near 4.2
-    print(sum(p.numel() for p in model.parameters()))   # expect 12449
+    print(sum(p.numel() for p in model.parameters()))   
     out = model.generate(torch.zeros(1, 1, dtype=torch.long), 200)
     print(out.shape)                                # (1, 201): longer than the window
