@@ -36,12 +36,12 @@ class BigramLanguageModel(nn.Module):
 
 class Transformer(nn.Module):
 
-    def __init__(self, V, n_embd, window_size, n_heads):
+    def __init__(self, V, n_embd, window_size, n_heads, layers):
         super().__init__()
         self.window_size = window_size
         self.embedding = nn.Embedding(V, n_embd)
         self.position_embedding = nn.Embedding(window_size, n_embd)
-        self.block = Block(n_embd, window_size, n_heads)
+        self.block = nn.Sequential(*[Block(n_embd, window_size, n_heads) for _ in range(layers)])
         self.ln_f = nn.LayerNorm(n_embd)
         self.lm_head = nn.Linear(n_embd, V)
 
@@ -155,7 +155,7 @@ if __name__ == "__main__":
     out = model.generate(ctx,100)
     print(decoder(out[0].tolist()))
 
-    model = Transformer(65, 32, 128, 4)
+    model = Transformer(65, 32, 128, 4, 3)
     x = torch.randint(0, 65, (4, 8))
     y = torch.randint(0, 65, (4, 8))
     logits, loss = model(x, y)

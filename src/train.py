@@ -47,6 +47,7 @@ if __name__ == "__main__":
     window_size = 128
     n_embd = 32
     head_n = 4
+    layers = 3
 
     model_bigram = BigramLanguageModel(len(vocabulary))
     optim = torch.optim.AdamW(model_bigram.parameters(), lr=lr)
@@ -57,17 +58,17 @@ if __name__ == "__main__":
     init_train , init_val = estimate_loss(model_bigram, window_size)
     print(f"Initial (Bigram): train loss = {init_train:.4f}, val loss = {init_val:.4f}")
 
-    for s in range(steps):
-        _ = train_model(model_bigram, optim, window_size, batch_size=64)
+    # for s in range(steps):
+    #     _ = train_model(model_bigram, optim, window_size, batch_size=64)
 
-        if s % 100 == 0:
-            train_avg_loss, val_avg_loss = estimate_loss(model_bigram, window_size)
-            loss_train.append(train_avg_loss)
-            loss_val.append(val_avg_loss)
+    #     if s % 100 == 0:
+    #         train_avg_loss, val_avg_loss = estimate_loss(model_bigram, window_size)
+    #         loss_train.append(train_avg_loss)
+    #         loss_val.append(val_avg_loss)
 
-            print(f"(Bigram) Step {s}: train loss = {train_avg_loss:.4f}, val loss = {val_avg_loss:.4f}")
+    #         print(f"(Bigram) Step {s}: train loss = {train_avg_loss:.4f}, val loss = {val_avg_loss:.4f}")
 
-    torch.save(model_bigram.state_dict(), 'bigram_128windowsize.pth')
+    # torch.save(model_bigram.state_dict(), 'bigram_128windowsize.pth')
 
     state_dict = torch.load('bigram_128windowsize.pth', weights_only=True)
     model_bigram.load_state_dict(state_dict)
@@ -78,7 +79,7 @@ if __name__ == "__main__":
     pred = model_bigram.generate(ctx_enc,120)
     print(decoder(pred[0].tolist()))
 
-    model_transformer = Transformer(len(vocabulary), n_embd, window_size, head_n)
+    model_transformer = Transformer(len(vocabulary), n_embd, window_size, head_n, layers)
     optim_transformer = torch.optim.AdamW(model_transformer.parameters(), lr= lr)
 
     loss_train = []
