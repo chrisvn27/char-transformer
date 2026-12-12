@@ -3,7 +3,6 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 
-
 class BigramLanguageModel(nn.Module):
     def __init__(self, vocab_size):
         super().__init__()
@@ -48,7 +47,7 @@ class Transformer(nn.Module):
     def forward(self, x, y=None):
         B, T = x.shape
         tok = self.embedding(x)
-        pos = self.position_embedding(torch.arange(T))
+        pos = self.position_embedding(torch.arange(T).to(x.device))
         x = tok + pos
         x = self.block(x)
         x = self.ln_f(x)
@@ -146,7 +145,7 @@ class Block(nn.Module):
 if __name__ == "__main__":
     from data import vocabulary, get_batch
     model = BigramLanguageModel(len(vocabulary))
-    x, y = get_batch(4,True)
+    x, y = get_batch(batch_size=4, train= True)
     logits, loss = model(x, y)
     print(logits.shape, loss.item())
 

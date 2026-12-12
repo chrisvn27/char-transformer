@@ -12,6 +12,7 @@ def train_model(model, optim, window_size, batch_size=64):
     optim.zero_grad()
     data_batch = get_batch(batch_size, window_size ,train=True)
     x_batch , y_batch = data_batch
+    x_batch, y_batch = x_batch.to(device), y_batch.to(device)
     _, loss = model(x_batch,y_batch)
     loss.backward()
     optim.step()
@@ -26,9 +27,11 @@ def estimate_loss(model, window_size, batch_size=64, n_batches=100):
     batches_val = []
     for _ in range(n_batches):
         x_batch_train, y_batch_train = get_batch(batch_size, window_size,train=True)
+        x_batch_train, y_batch_train = x_batch_train.to(device), y_batch_train.to(device)
         _, loss_train = model(x_batch_train, y_batch_train)
         batches_train.append(loss_train.item())
         x_batch_val, y_batch_val = get_batch(batch_size, window_size,train=False)
+        x_batch_val, y_batch_val = x_batch_val.to(device), y_batch_val.to(device)
         _, loss_val = model(x_batch_val, y_batch_val)
         batches_val.append(loss_val.item())
 
@@ -42,6 +45,8 @@ def estimate_loss(model, window_size, batch_size=64, n_batches=100):
 
 if __name__ == "__main__":
 
+    print(device)
+
     steps = 5000
     lr = 0.01
     window_size = 128
@@ -49,7 +54,7 @@ if __name__ == "__main__":
     head_n = 4
     layers = 3
 
-    model_bigram = BigramLanguageModel(len(vocabulary))
+    model_bigram = BigramLanguageModel(len(vocabulary)).to(device)
     optim = torch.optim.AdamW(model_bigram.parameters(), lr=lr)
 
     loss_train = []
@@ -76,10 +81,11 @@ if __name__ == "__main__":
     context = "To be, or not to be, that is the question:"
     ctx_enc = encoder(context)
     ctx_enc = torch.tensor(ctx_enc, dtype=torch.int64).unsqueeze(0)
+    ctx_enc = ctx_enc.to(device)
     pred = model_bigram.generate(ctx_enc,120)
     print(decoder(pred[0].tolist()))
 
-    model_transformer = Transformer(len(vocabulary), n_embd, window_size, head_n, layers)
+    model_transformer = Transformer(len(vocabulary), n_embd, window_size, head_n, layers).to(device)
     optim_transformer = torch.optim.AdamW(model_transformer.parameters(), lr= lr)
 
     loss_train = []
