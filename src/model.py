@@ -171,3 +171,13 @@ if __name__ == "__main__":
     print(sum(p.numel() for p in model.parameters()))   
     out = model.generate(torch.zeros(1, 1, dtype=torch.long), 200)
     print(out.shape)                                # (1, 201): longer than the window
+
+    model = Transformer(65, 32, 128, 4, 3, dropout=0.5)
+    model.eval()
+    a = model(x)[0]
+    b = model(x)[0]
+    print(torch.equal(a,b))
+    model.train()
+    a = model(x)[0]
+    b = model(x)[0]
+    print(torch.equal(a,b))
