@@ -53,6 +53,7 @@ if __name__ == "__main__":
     n_embd = 32
     head_n = 4
     layers = 3
+    dropout = 0.1
 
     model_bigram = BigramLanguageModel(len(vocabulary)).to(device)
     optim = torch.optim.AdamW(model_bigram.parameters(), lr=lr)
@@ -85,7 +86,7 @@ if __name__ == "__main__":
     pred = model_bigram.generate(ctx_enc,120)
     print(decoder(pred[0].tolist()))
 
-    model_transformer = Transformer(len(vocabulary), n_embd, window_size, head_n, layers).to(device)
+    model_transformer = Transformer(len(vocabulary), n_embd, window_size, head_n, layers, dropout).to(device)
     optim_transformer = torch.optim.AdamW(model_transformer.parameters(), lr= lr)
 
     loss_train = []
@@ -104,11 +105,12 @@ if __name__ == "__main__":
             
             print(f"(Transfomer) Step {s}: train loss = {train_avg_loss:.4f}, val loss = {val_avg_loss:.4f}")
 
-    torch.save(model_transformer.state_dict(), 'transformer_block.pth')
+    torch.save(model_transformer.state_dict(), 'transformer_block_dropout0p1.pth')
 
-    state_dict = torch.load('transformer_block.pth', weights_only= True)
+    state_dict = torch.load('transformer_block_dropout0p1.pth', weights_only= True)
     model_transformer.load_state_dict(state_dict)
 
+    model_transformer.eval()
     pred = model_transformer.generate(ctx_enc,120)
     print(decoder(pred[0].tolist()))
 
