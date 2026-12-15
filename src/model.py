@@ -35,12 +35,12 @@ class BigramLanguageModel(nn.Module):
 
 class Transformer(nn.Module):
 
-    def __init__(self, V, n_embd, window_size, n_heads, layers):
+    def __init__(self, V, n_embd, window_size, n_heads, layers, dropout=0.0):
         super().__init__()
         self.window_size = window_size
         self.embedding = nn.Embedding(V, n_embd)
         self.position_embedding = nn.Embedding(window_size, n_embd)
-        self.block = nn.Sequential(*[Block(n_embd, window_size, n_heads) for _ in range(layers)])
+        self.block = nn.Sequential(*[Block(n_embd, window_size, n_heads, dropout) for _ in range(layers)])
         self.ln_f = nn.LayerNorm(n_embd)
         self.lm_head = nn.Linear(n_embd, V)
 
@@ -77,8 +77,9 @@ class Transformer(nn.Module):
 
 class Head(nn.Module):
 
-    def __init__(self, n_embd, window_size,head_size):
+    def __init__(self, n_embd, window_size,head_size, dropout):
         super().__init__()
+        self.dropout = nn.Dropout(p=dropout)
         self.key = nn.Linear(n_embd, head_size, bias=False)
         self.query = nn.Linear(n_embd, head_size, bias=False)
         self.value = nn.Linear(n_embd, head_size, bias= False)
@@ -93,6 +94,7 @@ class Head(nn.Module):
         mask = self.tril[:T, :T] == 0
         scores_masked = scores.masked_fill(mask, float('-inf'))
         w = F.softmax(scores_masked, dim=-1)
+        w = self.dropout(w)
         v = self.value(x)
         out = w @ v
 
@@ -101,11 +103,12 @@ class Head(nn.Module):
 
 class Multihead(nn.Module):
 
-    def __init__(self, n_embd, window_size, n_heads):
+    def __init__(self, n_embd, window_size, n_heads, dropout):
         super().__init__()
-        assert n_embd % n_heads == 0, f"n_embd ({n_embd}) must be divisible by n_heads ({n_heads})"
+        assert n_embd % n_heads == 0, f"n_embd ({n_embd}) must be divisible by n_heads ({n_heads})" 
+        self.dropout = nn.Dropout(p = dropout)
         self.head_size = n_embd // n_heads 
-        self.heads = nn.ModuleList([Head(n_embd, window_size, self.head_size) for _ in range(n_heads)])
+        self.heads = nn.ModuleList([Head(n_embd, window_size, self.head_size, dropout) for _ in range(n_heads)])
         self.projection = nn.Linear(n_embd, n_embd)
 
     def forward(self, x):
@@ -114,11 +117,12 @@ class Multihead(nn.Module):
             ycat.append(head(x))    
         ycat = torch.cat(ycat, dim= 2)
         projection = self.projection(ycat)
-        return projection
+        return self.dropout(projection)
     
 class FeedForward(nn.Module):
-    def __init__(self, n_embd):
+    def __init__(self, n_embd, dropout):
         super().__init__()
+        self.dropout = nn.Dropout(p=dropout)
         self.network = nn.Sequential(
             nn.Linear(n_embd, 4 * n_embd),
             nn.ReLU(),
@@ -126,16 +130,16 @@ class FeedForward(nn.Module):
         )
 
     def forward(self, x):
-
-        return self.network(x)
+        x = self.network(x)
+        return self.dropout(x)
 
 class Block(nn.Module):
-    def __init__(self,n_embd, window_size, n_heads):
+    def __init__(self,n_embd, window_size, n_heads, dropout):
         super().__init__()
         self.ln1 = nn.LayerNorm(n_embd)
-        self.attn = Multihead(n_embd, window_size, n_heads)
+        self.attn = Multihead(n_embd, window_size, n_heads, dropout)
         self.ln2 = nn.LayerNorm(n_embd)
-        self.ffn = FeedForward(n_embd)
+        self.ffn = FeedForward(n_embd, dropout)
 
     def forward(self,x):
         x = x + self.attn(self.ln1(x))
@@ -154,7 +158,7 @@ if __name__ == "__main__":
     out = model.generate(ctx,100)
     print(decoder(out[0].tolist()))
 
-    model = Transformer(65, 32, 128, 4, 3)
+    model = Transformer(65, 32, 128, 4, 3, dropout=0.5)
     x = torch.randint(0, 65, (4, 8))
     y = torch.randint(0, 65, (4, 8))
     logits, loss = model(x, y)
