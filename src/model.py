@@ -158,7 +158,7 @@ if __name__ == "__main__":
     out = model.generate(ctx,100)
     print(decoder(out[0].tolist()))
 
-    model = Transformer(65, 32, 128, 4, 3, dropout=0.5)
+    model = Transformer(65, 32, 128, 4, 3, dropout=0.0)
     x = torch.randint(0, 65, (4, 8))
     y = torch.randint(0, 65, (4, 8))
     logits, loss = model(x, y)
