@@ -50,7 +50,7 @@ if __name__ == "__main__":
     steps = 5000
     lr = 0.01
     window_size = 128
-    n_embd = 32
+    n_embd = 128 
     head_n = 4
     layers = 3
     dropout = 0.1
@@ -105,9 +105,9 @@ if __name__ == "__main__":
             
             print(f"(Transfomer) Step {s}: train loss = {train_avg_loss:.4f}, val loss = {val_avg_loss:.4f}")
 
-    torch.save(model_transformer.state_dict(), 'transformer_block_dropout0p1.pth')
+    torch.save(model_transformer.state_dict(), 'transformer_block_128embdsize_dropout0p1.pth')
 
-    state_dict = torch.load('transformer_block_dropout0p1.pth', weights_only= True)
+    state_dict = torch.load('transformer_block_128embdsize_dropout0p1.pth', weights_only= True)
     model_transformer.load_state_dict(state_dict)
 
     model_transformer.eval()
