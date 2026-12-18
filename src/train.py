@@ -53,7 +53,7 @@ if __name__ == "__main__":
     n_embd = 256 
     head_n = 4
     layers = 4
-    dropout = 0.1
+    dropout = 0.2
 
     model_bigram = BigramLanguageModel(len(vocabulary)).to(device)
     optim = torch.optim.AdamW(model_bigram.parameters(), lr=lr)
@@ -106,7 +106,7 @@ if __name__ == "__main__":
             train_avg_loss, val_avg_loss = estimate_loss(model_transformer, window_size)
             if val_avg_loss < best_val:
                 best_val = val_avg_loss
-                torch.save(model_transformer.state_dict(), 'transformer_lr0p002_256embdsize_dropout0p1_4lyrs.pth')
+                torch.save(model_transformer.state_dict(), 'transformer_lr0p002_256embdsize_dropout0p2_4lyrs.pth')
                 evals_since_best = 0
             else:
                 evals_since_best += 1
@@ -120,7 +120,7 @@ if __name__ == "__main__":
                 break
 
 
-    state_dict = torch.load('transformer_lr0p002_256embdsize_dropout0p1_4lyrs.pth', weights_only= True)
+    state_dict = torch.load('transformer_lr0p002_256embdsize_dropout0p2_4lyrs.pth', weights_only= True)
     model_transformer.load_state_dict(state_dict)
 
     model_transformer.eval()
