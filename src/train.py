@@ -47,12 +47,12 @@ if __name__ == "__main__":
 
     print(device)
 
-    steps = 5000
-    lr = 0.01
+    steps = 8000
+    lr = 0.002
     window_size = 128
-    n_embd = 128 
+    n_embd = 256 
     head_n = 4
-    layers = 3
+    layers = 4
     dropout = 0.1
 
     model_bigram = BigramLanguageModel(len(vocabulary)).to(device)
@@ -60,6 +60,10 @@ if __name__ == "__main__":
 
     loss_train = []
     loss_val = []
+    best_val = torch.inf
+    evals_since_best = 0
+    patience = 10
+
 
     init_train , init_val = estimate_loss(model_bigram, window_size)
     print(f"Initial (Bigram): train loss = {init_train:.4f}, val loss = {init_val:.4f}")
@@ -100,14 +104,23 @@ if __name__ == "__main__":
 
         if s % 100 == 0 :
             train_avg_loss, val_avg_loss = estimate_loss(model_transformer, window_size)
+            if val_avg_loss < best_val:
+                best_val = val_avg_loss
+                torch.save(model_transformer.state_dict(), 'transformer_lr0p002_256embdsize_dropout0p1_4lyrs.pth')
+                evals_since_best = 0
+            else:
+                evals_since_best += 1
+
             loss_train.append(train_avg_loss)
             loss_val.append(val_avg_loss)
             
             print(f"(Transfomer) Step {s}: train loss = {train_avg_loss:.4f}, val loss = {val_avg_loss:.4f}")
+            
+            if evals_since_best >= patience:
+                break
 
-    torch.save(model_transformer.state_dict(), 'transformer_block_128embdsize_dropout0p1.pth')
 
-    state_dict = torch.load('transformer_block_128embdsize_dropout0p1.pth', weights_only= True)
+    state_dict = torch.load('transformer_lr0p002_256embdsize_dropout0p1_4lyrs.pth', weights_only= True)
     model_transformer.load_state_dict(state_dict)
 
     model_transformer.eval()
