@@ -12,7 +12,10 @@ plt.axvline(r["best_step"], linestyle="--", color="gray",
 plt.ylim(1.0, 2.6)   # hides the first few steps, so the later curves are readable
 plt.xlabel("step")
 plt.ylabel("loss")
-plt.title("Char-level Transformer on Tiny Shakespeare")
+c = r["config"]
+subtitle = (f"n_embd={c['n_embd']}, layers={c['layers']}, heads={c['n_heads']}, "
+            f"dropout={c['dropout']}, lr={c['lr']}, window={c['window_size']}")
+plt.title("Char-level Transformer on Tiny Shakespeare\n" + subtitle, fontsize=11)
 plt.grid(alpha=0.3)
 plt.legend()
 plt.savefig("loss_curves.png", dpi=150, bbox_inches="tight")
