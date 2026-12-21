@@ -1,7 +1,7 @@
 import torch
 from data import get_batch, vocabulary, encoder, decoder
-from model import BigramLanguageModel, Transformer
-
+from model import Transformer
+import json
 
 device = "cuda" if torch.cuda.is_available() else "cpu"
 
@@ -55,46 +55,17 @@ if __name__ == "__main__":
     layers = 4
     dropout = 0.2
 
-    model_bigram = BigramLanguageModel(len(vocabulary)).to(device)
-    optim = torch.optim.AdamW(model_bigram.parameters(), lr=lr)
-
     loss_train = []
     loss_val = []
     best_val = torch.inf
     evals_since_best = 0
     patience = 10
 
-
-    init_train , init_val = estimate_loss(model_bigram, window_size)
-    print(f"Initial (Bigram): train loss = {init_train:.4f}, val loss = {init_val:.4f}")
-
-    # for s in range(steps):
-    #     _ = train_model(model_bigram, optim, window_size, batch_size=64)
-
-    #     if s % 100 == 0:
-    #         train_avg_loss, val_avg_loss = estimate_loss(model_bigram, window_size)
-    #         loss_train.append(train_avg_loss)
-    #         loss_val.append(val_avg_loss)
-
-    #         print(f"(Bigram) Step {s}: train loss = {train_avg_loss:.4f}, val loss = {val_avg_loss:.4f}")
-
-    # torch.save(model_bigram.state_dict(), 'bigram_128windowsize.pth')
-
-    state_dict = torch.load('bigram_128windowsize.pth', weights_only=True)
-    model_bigram.load_state_dict(state_dict)
-
-    context = "To be, or not to be, that is the question:"
-    ctx_enc = encoder(context)
-    ctx_enc = torch.tensor(ctx_enc, dtype=torch.int64).unsqueeze(0)
-    ctx_enc = ctx_enc.to(device)
-    pred = model_bigram.generate(ctx_enc,120)
-    print(decoder(pred[0].tolist()))
+    steps_logged =[]
+    best_step = 0    
 
     model_transformer = Transformer(len(vocabulary), n_embd, window_size, head_n, layers, dropout).to(device)
     optim_transformer = torch.optim.AdamW(model_transformer.parameters(), lr= lr)
-
-    loss_train = []
-    loss_val = []
 
     init_train, init_val = estimate_loss(model_transformer, window_size)
     print(f"Initial (Transfomer): train loss = {init_train:.4f}, val loss = {init_val:.4f}")
@@ -108,9 +79,11 @@ if __name__ == "__main__":
                 best_val = val_avg_loss
                 torch.save(model_transformer.state_dict(), 'transformer_lr0p002_256embdsize_dropout0p2_4lyrs.pth')
                 evals_since_best = 0
+                best_step = s
             else:
                 evals_since_best += 1
 
+            steps_logged.append(s)
             loss_train.append(train_avg_loss)
             loss_val.append(val_avg_loss)
             
@@ -119,9 +92,25 @@ if __name__ == "__main__":
             if evals_since_best >= patience:
                 break
 
+    results = {
+    "config": {"steps": steps, "lr": lr, "window_size": window_size, "n_embd": n_embd,
+                "n_heads": head_n, "layers": layers, "dropout": dropout},
+    "steps": steps_logged,
+    "train": loss_train,
+    "val": loss_val,
+    "best_val": best_val,
+    "best_step": best_step,
+    }
+    with open("transformer_lr0p002_256embdsize_dropout0p2_4lyrs.json", "w") as f:
+        json.dump(results, f)
 
     state_dict = torch.load('transformer_lr0p002_256embdsize_dropout0p2_4lyrs.pth', weights_only= True)
     model_transformer.load_state_dict(state_dict)
+
+    context = "To be, or not to be, that is the question:"
+    ctx_enc = encoder(context)
+    ctx_enc = torch.tensor(ctx_enc, dtype=torch.int64).unsqueeze(0)
+    ctx_enc = ctx_enc.to(device)
 
     model_transformer.eval()
     pred = model_transformer.generate(ctx_enc,120)
