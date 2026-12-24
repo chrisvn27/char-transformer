@@ -68,6 +68,9 @@ if __name__ == "__main__":
     model_transformer = Transformer(len(vocabulary), n_embd, window_size, head_n, layers, dropout).to(device)
     optim_transformer = torch.optim.AdamW(model_transformer.parameters(), lr= lr)
 
+    n_params = sum(p.numel() for p in model_transformer.parameters())
+    print(f"Parameters: {n_params:,}")
+
     init_train, init_val = estimate_loss(model_transformer, window_size)
     print(f"Initial (Transfomer): train loss = {init_train:.4f}, val loss = {init_val:.4f}")
 
