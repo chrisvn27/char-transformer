@@ -63,6 +63,7 @@ if __name__ == "__main__":
 
     steps_logged =[]
     best_step = 0    
+    run_name = f"transformer_n{n_embd}_h{head_n}_L{layers}_p{dropout}_lr{lr}"
 
     model_transformer = Transformer(len(vocabulary), n_embd, window_size, head_n, layers, dropout).to(device)
     optim_transformer = torch.optim.AdamW(model_transformer.parameters(), lr= lr)
@@ -77,7 +78,7 @@ if __name__ == "__main__":
             train_avg_loss, val_avg_loss = estimate_loss(model_transformer, window_size)
             if val_avg_loss < best_val:
                 best_val = val_avg_loss
-                torch.save(model_transformer.state_dict(), 'transformer_lr0p002_256embdsize_dropout0p2_4lyrs.pth')
+                torch.save(model_transformer.state_dict(), run_name + '.pth')
                 evals_since_best = 0
                 best_step = s
             else:
@@ -92,6 +93,7 @@ if __name__ == "__main__":
             if evals_since_best >= patience:
                 break
 
+    
     results = {
     "config": {"steps": steps, "lr": lr, "window_size": window_size, "n_embd": n_embd,
                 "n_heads": head_n, "layers": layers, "dropout": dropout},
@@ -101,10 +103,10 @@ if __name__ == "__main__":
     "best_val": best_val,
     "best_step": best_step,
     }
-    with open("transformer_lr0p002_256embdsize_dropout0p2_4lyrs.json", "w") as f:
+    with open( run_name + ".json", "w") as f:
         json.dump(results, f)
 
-    state_dict = torch.load('transformer_lr0p002_256embdsize_dropout0p2_4lyrs.pth', weights_only= True)
+    state_dict = torch.load(run_name + '.pth', weights_only= True)
     model_transformer.load_state_dict(state_dict)
 
     context = "To be, or not to be, that is the question:"
