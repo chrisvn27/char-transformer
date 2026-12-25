@@ -1,9 +1,14 @@
 import json
+import sys
 import matplotlib.pyplot as plt
 
-with open("transformer_lr0p002_256embdsize_dropout0p2_4lyrs.json") as f:
-    r = json.load(f)
+import json
+import matplotlib.pyplot as plt
 
+results_file = "transformer_n256_h4_L4_p0.2_lr0.002.json"
+
+with open(results_file) as f:
+    r = json.load(f)
 plt.figure(figsize=(8, 5))
 plt.plot(r["steps"], r["train"], label="train")
 plt.plot(r["steps"], r["val"], label="val")
