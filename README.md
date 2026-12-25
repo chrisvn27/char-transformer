@@ -98,8 +98,12 @@ Training uses a GPU if one is available. The weights (`.pth` files) are not comm
 
 ## Repository layout
 
+- `src/get_data.py` - downloads the Tiny Shakespeare text into `data/`
 - `src/data.py` - loads the text, the character encoder/decoder, and batch sampling
 - `src/model.py` - `Head`, `Multihead`, `FeedForward`, `Block`, `Transformer`, and the bigram baseline
 - `src/train.py` - training loop, evaluation, early stopping, saves the results JSON
-- `src/plot.py` - draws the loss curves from the results JSON
-- `loss_curves.png`, `*.json` - figure and data for the reference run
+- `src/plot.py` - draws the loss curves from a results JSON
+- `requirements.txt` - Python dependencies
+- `loss_curves.png` - figure for the reference run
+- `transformer_n256_h4_L4_p0.2_lr0.002.json` - results of the reference run
+- `transformer_n128_h*_L4_p0.1_lr0.005.json` - results of the heads sweep
