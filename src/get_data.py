@@ -7,9 +7,9 @@ if __name__ == "__main__":
     path = pathlib.Path(__file__).resolve().parent.parent / "data" / "input.txt"
     if path.is_file():
         print("Already exists, skipping")
-    else :
+    else:
         path.parent.mkdir(parents=True, exist_ok=True)
-        print("Downloading Tiny ShakesPeare")
+        print("Downloading Tiny Shakespeare")
         urllib.request.urlretrieve(url, path)
         print("Done")
 
