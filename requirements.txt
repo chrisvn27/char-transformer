@@ -1,3 +1,2 @@
-pip install -r requirements.txt
-python src/get_data.py
-python src/train.py
+torch>=2.5
+matplotlib>=3.8
