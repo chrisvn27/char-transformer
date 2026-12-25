@@ -88,9 +88,10 @@ Validation loss fluctuates by about ±0.01 between evaluations on a plateau (sta
 ## How to run
 
 ```
-pip install torch matplotlib
-python src/train.py     # trains with early stopping; saves the best weights and a results JSON
-python src/plot.py      # draws loss_curves.png from the results JSON
+pip install -r requirements.txt
+python src/get_data.py   # downloads Tiny Shakespeare into data/
+python src/train.py      # trains with early stopping; saves the best weights and a results JSON
+python src/plot.py       # redraws loss_curves.png from the saved reference run
 ```
 
 Training uses a GPU if one is available. The weights (`.pth` files) are not committed; running `train.py` reproduces them. The settings (width, layers, heads, dropout, lr) are set at the top of the `__main__` block in `src/train.py`. The text is loaded in `src/data.py`.
