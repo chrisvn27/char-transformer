@@ -75,7 +75,7 @@ Validation loss fluctuates by about ±0.01 between evaluations on a plateau (sta
 - **Width helped most, with diminishing returns.** Going from 32 to 128 dimensions moved validation loss from 1.77 to about 1.55. Going from 128 to 256 only improved it by about 0.02-0.03 while training loss kept falling. An extra layer at 128 dimensions gave about 0.02.
 - **Heads: a gain from 1 to 2, then a plateau.** At fixed width and parameter count, more heads lowered training loss steadily (at step 4900: 1.29, 1.27, 1.24, 1.23 for 1, 2, 4, and 8 heads). Validation improved from 1 to 2 heads (1.529 to 1.502) and then tied (1.501 for 4 heads, 1.508 for 8). More heads let the model fit the training data better, but beyond 2 they did not generalize better at this size.
 - **Dropout depends on model size.** At 32 dimensions dropout hurt (1.77 to 1.81): the model was capacity-limited, and regularizing it removed what it could learn. At 128 dimensions, 0.1 helped (1.59 to 1.55) while 0.2 was too much (1.61). At 256 dimensions, 0.1 and 0.2 tied within noise (1.490 against 1.4775).
-- **The learning rate has to shrink as the model grows.** At 256 dimensions, lr 0.005 made the loss plateau around 2.5, close to the bigram baseline, so the attention layers were not being used at all. Lowering the lr to 0.002 fixed it (loss 1.56 at step 500). Across these runs the best lr fell by roughly the same order as the width grew, but this is a rough heuristic, not a rule.
+- **The learning rate has to shrink as the model grows.** At 256 dimensions, lr 0.005 made the loss plateau around 2.5, close to the bigram baseline, which suggests the attention layers were contributing little. Lowering the lr to 0.002 fixed it (loss 1.56 at step 500). Across these runs the best lr fell by roughly the same order as the width grew, but this is a rough heuristic, not a rule.
 - **Early stopping selects a checkpoint; it does not prevent overfitting.** In a longer run at 256 dimensions, validation loss bottomed out near 1.49 around steps 3800-4800 and then rose to about 1.53 by step 7900 while training loss fell to 1.01. Saving the best-validation checkpoint and stopping after 10 evaluations without improvement keeps the good model and saves time.
 - **The ceiling looks data-limited.** Validation loss settled around 1.48-1.50 while training loss kept dropping as the model grew, which suggests that about 1.1M characters of text is the limit for this approach.
 
@@ -93,6 +93,8 @@ python src/get_data.py   # downloads Tiny Shakespeare into data/
 python src/train.py      # trains with early stopping; saves the best weights and a results JSON
 python src/plot.py       # redraws loss_curves.png from the saved reference run
 ```
+
+To plot a different run, change `results_file` at the top of `src/plot.py`.
 
 Training uses a GPU if one is available. The weights (`.pth` files) are not committed; running `train.py` reproduces them. The settings (width, layers, heads, dropout, lr) are set at the top of the `__main__` block in `src/train.py`. The text is loaded in `src/data.py`.
 
